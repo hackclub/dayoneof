@@ -3,11 +3,11 @@ import { END_FEEDBACK_TABLE, F, PROGRAM_ENDS_AT } from '$lib/server/config.js';
 import { YES_MAYBE_NO } from '$lib/server/schema.js';
 import * as airtable from '$lib/server/airtable.js';
 import { findParticipant } from '$lib/server/jobs.js';
-import { saveShipping, prizesEarnedBy } from '$lib/server/shipping.js';
+import { saveShipping, progressOf } from '$lib/server/shipping.js';
+import { FINISH_REVIEWED_DAYS } from '$lib/server/streak.js';
 import { validateShipping } from '$lib/regions';
 import { SHIRT_PRIZE } from '$lib/prizes';
 
-const FINISH_DAYS = 25;
 const SHIPPING_MAX = 200;
 const FEEDBACK_MAX = 2000;
 const SHIPPING_KEYS = /** @type {const} */ ([
@@ -45,8 +45,8 @@ function stretchesFor(days) {
 async function standing(participant) {
 	const p = participant?.fields ?? {};
 	const days = p[F.participants.daysCompleted] ?? 0;
-	const finished = days >= FINISH_DAYS || (p[F.participants.lastMilestone] ?? 0) >= FINISH_DAYS;
-	const prizes = await prizesEarnedBy(participant);
+	const { prizes, reviewedDays } = await progressOf(participant);
+	const finished = reviewedDays >= FINISH_REVIEWED_DAYS;
 	return {
 		days,
 		reachedDay2: prizes.length > 0,
@@ -116,7 +116,7 @@ export const actions = {
 		const { days, reachedDay2, open, prizes } = await standing(participant);
 		shipping.slackUsername = participant?.fields[F.participants.name] ?? '';
 		if (!reachedDay2) return fail(403, { error: 'This form is only for people who reached day 2.' });
-		if (!open) return fail(403, { error: 'This form opens once you hit 25 days or the program ends.' });
+		if (!open) return fail(403, { error: 'This form opens once 25 of your days have been reviewed or the program ends.' });
 
 		const stretches = stretchesFor(days);
 		const feedback = {

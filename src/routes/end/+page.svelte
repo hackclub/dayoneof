@@ -126,7 +126,7 @@
 					<p>This form is for people who reached a 2-day streak, so there's nothing to fill out here.</p>
 					<a class="submit" href="/home">Back to home</a>
 				{:else if !data.open}
-					<p>This form opens once you've posted 25 days or the program ends on December 7. Keep going!</p>
+					<p>This form opens once 25 of your days have been reviewed or the program ends on December 7. Keep going!</p>
 					<a class="submit" href="/home">Back to home</a>
 				{:else if form?.success}
 					<p class="done">

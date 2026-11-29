@@ -127,14 +127,32 @@ export function prizesEarned(lastMilestone, acceptedDays) {
 	).map((p) => p.name);
 }
 
+// Reviewed days needed before /end opens ahead of the program ending.
+export const FINISH_REVIEWED_DAYS = 25;
+const REVIEWED_STATUSES = ['passed', 'starred'];
+
 // Days per participant with a counted post that's still up and wasn't rejected.
 /** @param {{ fields: Record<string, any> }[]} submissions */
 export function acceptedDaysBySlackId(submissions) {
+	return countedDaysBySlackId(submissions, (status) => status !== 'rejected');
+}
+
+// Same, but only posts a reviewer passed or starred.
+/** @param {{ fields: Record<string, any> }[]} submissions */
+export function reviewedDaysBySlackId(submissions) {
+	return countedDaysBySlackId(submissions, (status) => REVIEWED_STATUSES.includes(status));
+}
+
+/**
+ * @param {{ fields: Record<string, any> }[]} submissions
+ * @param {(status: string) => boolean} keep
+ */
+function countedDaysBySlackId(submissions, keep) {
 	/** @type {Map<string, Set<string>>} */
 	const days = new Map();
 	for (const { fields: f } of submissions) {
 		if (!f[F.submissions.countedTowardStreak] || f[F.submissions.deletedAt]) continue;
-		if (f[F.submissions.reviewStatus] === 'rejected') continue;
+		if (!keep(f[F.submissions.reviewStatus])) continue;
 		const slackId = f[F.submissions.slackId];
 		days.set(slackId, (days.get(slackId) ?? new Set()).add(f[F.submissions.day]));
 	}

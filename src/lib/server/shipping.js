@@ -2,7 +2,7 @@
 // are never read by the public pages or anything that lists participants.
 import { SHIPPING_TABLE, TABLES, F, PARTICIPANT_HAS_SLACK_ID } from './config.js';
 import * as airtable from './airtable.js';
-import { prizesEarned, acceptedDaysBySlackId } from './streak.js';
+import { prizesEarned, acceptedDaysBySlackId, reviewedDaysBySlackId } from './streak.js';
 
 /** @param {string} slackId */
 export function findShipping(slackId) {
@@ -26,13 +26,21 @@ export async function saveShipping(slackId, fields) {
 
 /** @param {import('./airtable.js').AirtableRecord | null | undefined} participant */
 export async function prizesEarnedBy(participant) {
-	if (!participant) return [];
+	return (await progressOf(participant)).prizes;
+}
+
+/** @param {import('./airtable.js').AirtableRecord | null | undefined} participant */
+export async function progressOf(participant) {
+	if (!participant) return { prizes: [], reviewedDays: 0 };
 	const slackId = participant.fields[F.participants.slackId];
 	const submissions = await airtable.list(TABLES.submissions, {
 		filterByFormula: airtable.eq(F.submissions.slackId, slackId)
 	});
 	const accepted = acceptedDaysBySlackId(submissions).get(slackId) ?? 0;
-	return prizesEarned(participant.fields[F.participants.lastMilestone], accepted);
+	return {
+		prizes: prizesEarned(participant.fields[F.participants.lastMilestone], accepted),
+		reviewedDays: reviewedDaysBySlackId(submissions).get(slackId) ?? 0
+	};
 }
 
 // Keeps eligible_prizes in step with what each participant earned so the table can be worked from directly.

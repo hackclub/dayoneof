@@ -103,7 +103,7 @@ function sentLog() {
 }
 
 const formUrl = `${siteUrl}/feedbackform`;
-const text = `Hi! You've posted to Day One Of in the last ${RECENT_DAYS} days! If you're able, could you please fill out the <${formUrl}|anonymous feedback form>? I will be reading every form to improve the program!`;
+const text = `Hi! You've posted to Day One Of in the last ${RECENT_DAYS} days! I would greatly appreciate if you could please fill out the <${formUrl}|anonymous feedback form>! I will be reading every form to improve the program!`;
 
 /** @param {string} user */
 async function send(user) {

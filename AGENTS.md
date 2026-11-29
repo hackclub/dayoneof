@@ -25,3 +25,12 @@ Do not leave dev servers running after prompt completion.
 Do not touch README.md.
 
 Only call Claude in Chrome / other visual inspection / tests when absolutely necessary.
+
+## Where to start
+
+- Submissions: `src/routes/api/slack/events/+server.js` (new, cross-post, edit) and `src/lib/server/pending.js` (retry, count). Check both when changing eligibility; age uses different reference dates by path.
+- Streaks and prizes: `src/lib/server/streak.js` owns rules, `deletion.js` owns rollback, `shipping.js` owns eligibility lookup and sync, and `src/routes/end/` owns the claim form. `/end` feedback validation is duplicated client/server.
+- Moderation: `src/routes/{admin,review}/+page.server.js` both flag age, length, and low likes. They disagree on cross-post age and missing likes. Start with server files for rule changes, not the large Svelte pages.
+- Jobs: `src/lib/server/jobs.js` has shared cron/admin job bodies and participant helpers (`findParticipant`, `ensureTz`). Reuse job bodies rather than adding route-specific copies.
+- Shared UI candidates: video tiles in `/home` and `/user/[slackId]`; score inputs in `/end` and `/feedbackform`.
+- Local checks: `npm test` and `npm run check`. Search tracked source with `git grep`; skip build output, dependencies, and backups.

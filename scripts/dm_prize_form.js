@@ -109,9 +109,10 @@ async function submittedSlackIds() {
 	return new Set(rows.map((r) => r[F.endFeedback.slackId]));
 }
 
+// Includes anyone dm_end_form.js already sent the form to.
 function sentLog() {
-	if (!existsSync(logPath)) return new Set();
-	return new Set(readFileSync(logPath, 'utf8').split('\n').filter(Boolean));
+	const paths = [logPath, join(logDir, `end_form_dm_${appEnv}.log`)].filter((path) => existsSync(path));
+	return new Set(paths.flatMap((path) => readFileSync(path, 'utf8').split('\n').filter(Boolean)));
 }
 
 const formUrl = `${siteUrl}/end`;
