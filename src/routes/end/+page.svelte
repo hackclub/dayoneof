@@ -87,7 +87,7 @@
 			SCALES.filter((q) => !scales[q.key]).map((q) => [q.key, 'Pick a number from 1 to 5.'])
 		),
 		...Object.fromEntries(CHOICES.filter((q) => !choices[q.key]).map((q) => [q.key, 'Pick an answer.'])),
-		...(/^\d+$/.test(minutesPerVideo.trim()) && Number(minutesPerVideo) >= 1
+		...(/^\d+$/.test(String(minutesPerVideo ?? '').trim()) && Number(minutesPerVideo) >= 1
 			? {}
 			: { minutesPerVideo: 'Enter a whole number of minutes.' }),
 		...(/^https?:\/\/\S+\.\S+$/.test(bestVideo.trim())
