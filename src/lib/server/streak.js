@@ -113,6 +113,34 @@ export function prizesUnlocked(lastMilestone) {
 	return PRIZES.filter((p) => p.milestone <= (lastMilestone ?? 0)).map((p) => p.name);
 }
 
+// A prize also needs accepted days within PRIZE_GRACE_DAYS of its milestone, so one reached
+// through videos that were rejected afterwards isn't shipped.
+const PRIZE_GRACE_DAYS = 2;
+
+/**
+ * @param {number | null | undefined} lastMilestone
+ * @param {number} acceptedDays
+ */
+export function prizesEarned(lastMilestone, acceptedDays) {
+	return PRIZES.filter(
+		(p) => p.milestone <= (lastMilestone ?? 0) && acceptedDays >= p.milestone - PRIZE_GRACE_DAYS
+	).map((p) => p.name);
+}
+
+// Days per participant with a counted post that's still up and wasn't rejected.
+/** @param {{ fields: Record<string, any> }[]} submissions */
+export function acceptedDaysBySlackId(submissions) {
+	/** @type {Map<string, Set<string>>} */
+	const days = new Map();
+	for (const { fields: f } of submissions) {
+		if (!f[F.submissions.countedTowardStreak] || f[F.submissions.deletedAt]) continue;
+		if (f[F.submissions.reviewStatus] === 'rejected') continue;
+		const slackId = f[F.submissions.slackId];
+		days.set(slackId, (days.get(slackId) ?? new Set()).add(f[F.submissions.day]));
+	}
+	return new Map([...days].map(([slackId, set]) => [slackId, set.size]));
+}
+
 /** @param {number} milestone */
 export function prizeFor(milestone) {
 	return PRIZES.find((p) => p.milestone === milestone)?.name;

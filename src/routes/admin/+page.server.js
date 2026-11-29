@@ -18,7 +18,8 @@ import { isYswsEligible } from '$lib/server/verification.js';
 import { programStats, statsHistory, runStatsSnapshot, easternDate } from '$lib/server/stats.js';
 import { deleteSubmission, restoreSubmission, sweepDeletedMessages } from '$lib/server/deletion.js';
 import { serialize } from '$lib/server/queue.js';
-import { prizesUnlocked, isPostTooOld, isVideoTooShort } from '$lib/server/streak.js';
+import { prizesEarned, acceptedDaysBySlackId, isPostTooOld, isVideoTooShort } from '$lib/server/streak.js';
+import { prizesEarnedBy } from '$lib/server/shipping.js';
 import { groupByVideo } from '$lib/server/videos.js';
 import { runPending, approvePending } from '$lib/server/pending.js';
 
@@ -105,11 +106,15 @@ export async function load({ locals }) {
 	}
 
 	const participantBySlackId = new Map(participants.map((p) => [p.fields[F.participants.slackId], p]));
+	const acceptedDays = acceptedDaysBySlackId(allSubmissions);
+	/** @param {import('$lib/server/airtable.js').AirtableRecord | undefined} p */
+	const earned = (p) =>
+		prizesEarned(p?.fields[F.participants.lastMilestone], acceptedDays.get(p?.fields[F.participants.slackId]) ?? 0);
 	const shipping = (shippingRecords ?? [])
 		.map((r) => {
 			const f = r.fields;
 			const participant = participantBySlackId.get(f[F.shipping.slackId]);
-			const eligible = prizesUnlocked(participant?.fields[F.participants.lastMilestone]);
+			const eligible = earned(participant);
 			/** @type {string[]} */
 			const shipped = f[F.shipping.shippedPrizes] ?? [];
 			return {
@@ -174,7 +179,7 @@ export async function load({ locals }) {
 			.map((p) => ({
 				slackId: p.fields[F.participants.slackId],
 				name: p.fields[F.participants.name],
-				prizes: prizesUnlocked(p.fields[F.participants.lastMilestone])
+				prizes: earned(p)
 			}))
 			.filter((p) => p.prizes.length && !submittedSlackIds.has(p.slackId)),
 		videosPosted: primaries.length,
@@ -343,7 +348,7 @@ export const actions = {
 			TABLES.participants,
 			airtable.eq(F.participants.slackId, record.fields[F.shipping.slackId])
 		);
-		const eligible = prizesUnlocked(participant?.fields[F.participants.lastMilestone]);
+		const eligible = await prizesEarnedBy(participant);
 		const shipped = new Set([...(record.fields[F.shipping.shippedPrizes] ?? []), ...eligible]);
 		await airtable.update(SHIPPING_TABLE, id, { [F.shipping.shippedPrizes]: [...shipped] });
 		return { shipped: id };

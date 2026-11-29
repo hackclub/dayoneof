@@ -3,8 +3,7 @@ import { END_FEEDBACK_TABLE, F, PROGRAM_ENDS_AT } from '$lib/server/config.js';
 import { YES_MAYBE_NO } from '$lib/server/schema.js';
 import * as airtable from '$lib/server/airtable.js';
 import { findParticipant } from '$lib/server/jobs.js';
-import { saveShipping } from '$lib/server/shipping.js';
-import { prizesUnlocked } from '$lib/server/streak.js';
+import { saveShipping, prizesEarnedBy } from '$lib/server/shipping.js';
 import { validateShipping } from '$lib/regions';
 import { SHIRT_PRIZE } from '$lib/prizes';
 
@@ -43,11 +42,11 @@ function stretchesFor(days) {
 }
 
 /** @param {import('$lib/server/airtable.js').AirtableRecord | null} participant */
-function standing(participant) {
+async function standing(participant) {
 	const p = participant?.fields ?? {};
 	const days = p[F.participants.daysCompleted] ?? 0;
 	const finished = days >= FINISH_DAYS || (p[F.participants.lastMilestone] ?? 0) >= FINISH_DAYS;
-	const prizes = prizesUnlocked(p[F.participants.lastMilestone]);
+	const prizes = await prizesEarnedBy(participant);
 	return {
 		days,
 		reachedDay2: prizes.length > 0,
@@ -64,7 +63,7 @@ export async function load({ locals }) {
 		findParticipant(session.slackId),
 		findEndFeedback(session.slackId)
 	]);
-	const { days, reachedDay2, open, prizes } = standing(participant);
+	const { days, reachedDay2, open, prizes } = await standing(participant);
 	const f = feedback?.fields ?? {};
 	/** @param {string} name */
 	const num = (name) => (f[name] ? String(f[name]) : '');
@@ -114,7 +113,7 @@ export const actions = {
 		shipping.email = shipping.email.toLowerCase();
 
 		const participant = await findParticipant(slackId);
-		const { days, reachedDay2, open, prizes } = standing(participant);
+		const { days, reachedDay2, open, prizes } = await standing(participant);
 		shipping.slackUsername = participant?.fields[F.participants.name] ?? '';
 		if (!reachedDay2) return fail(403, { error: 'This form is only for people who reached day 2.' });
 		if (!open) return fail(403, { error: 'This form opens once you hit 25 days or the program ends.' });

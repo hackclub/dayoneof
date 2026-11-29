@@ -2,7 +2,7 @@
 // are never read by the public pages or anything that lists participants.
 import { SHIPPING_TABLE, TABLES, F, PARTICIPANT_HAS_SLACK_ID } from './config.js';
 import * as airtable from './airtable.js';
-import { prizesUnlocked } from './streak.js';
+import { prizesEarned, acceptedDaysBySlackId } from './streak.js';
 
 /** @param {string} slackId */
 export function findShipping(slackId) {
@@ -24,18 +24,32 @@ export async function saveShipping(slackId, fields) {
 	else await airtable.create(SHIPPING_TABLE, record);
 }
 
-// Keeps eligible_prizes in step with last_milestone so the table can be worked from directly.
+/** @param {import('./airtable.js').AirtableRecord | null | undefined} participant */
+export async function prizesEarnedBy(participant) {
+	if (!participant) return [];
+	const slackId = participant.fields[F.participants.slackId];
+	const submissions = await airtable.list(TABLES.submissions, {
+		filterByFormula: airtable.eq(F.submissions.slackId, slackId)
+	});
+	const accepted = acceptedDaysBySlackId(submissions).get(slackId) ?? 0;
+	return prizesEarned(participant.fields[F.participants.lastMilestone], accepted);
+}
+
+// Keeps eligible_prizes in step with what each participant earned so the table can be worked from directly.
 export async function syncEligiblePrizes() {
-	const [participants, shipping] = await Promise.all([
+	const [participants, shipping, submissions] = await Promise.all([
 		airtable.list(TABLES.participants, { filterByFormula: PARTICIPANT_HAS_SLACK_ID }),
-		airtable.list(SHIPPING_TABLE)
+		airtable.list(SHIPPING_TABLE),
+		airtable.list(TABLES.submissions)
 	]);
 	const milestones = new Map(
 		participants.map((p) => [p.fields[F.participants.slackId], p.fields[F.participants.lastMilestone]])
 	);
+	const accepted = acceptedDaysBySlackId(submissions);
 	let updated = 0;
 	for (const row of shipping) {
-		const eligible = prizesUnlocked(milestones.get(row.fields[F.shipping.slackId]));
+		const slackId = row.fields[F.shipping.slackId];
+		const eligible = prizesEarned(milestones.get(slackId), accepted.get(slackId) ?? 0);
 		if ((row.fields[F.shipping.eligiblePrizes] ?? []).join() === eligible.join()) continue;
 		await airtable.update(SHIPPING_TABLE, row.id, { [F.shipping.eligiblePrizes]: eligible });
 		updated++;

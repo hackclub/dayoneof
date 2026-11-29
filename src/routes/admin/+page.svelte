@@ -370,8 +370,8 @@
 		<section>
 			<h2>Prize shipping</h2>
 			<p>
-				From the <a href="/form">/form</a> submissions. Unlocked prizes come from each participant's
-				<code>last_milestone</code>; shipped ones from <code>shipped_prizes</code>, which you can
+				From the <a href="/end">/end</a> and old /form submissions. Prizes come from each participant's
+				<code>last_milestone</code> and accepted days; shipped ones from <code>shipped_prizes</code>, which you can
 				also edit in Airtable.
 			</p>
 			{#if form?.shipped}

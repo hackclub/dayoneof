@@ -19,6 +19,7 @@
 	const REVIEWED_PAGE = 30;
 
 	let index = $state(0);
+	let currentId = $state('');
 	let feedback = $state('');
 	let busy = $state(false);
 	let archiveFailed = $state<Record<string, boolean>>({});
@@ -47,7 +48,9 @@
 
 	const queue = $derived(data.videos.filter((v) => !saving[v.id] && !settled(v.id)));
 	const count = $derived(queue.length);
-	const at = $derived(Math.min(index, Math.max(0, count - 1)));
+	// Pinned to the open video, so decisions on videos before it don't shift you onto another one.
+	const pinned = $derived(queue.findIndex((v) => v.id === currentId));
+	const at = $derived(pinned !== -1 ? pinned : Math.min(index, Math.max(0, count - 1)));
 	const video = $derived(queue[at]);
 	const prev = $derived(at > 0 ? queue[at - 1] : null);
 	const next = $derived(at < count - 1 ? queue[at + 1] : null);
@@ -112,9 +115,19 @@
 			placed = true;
 			if (video && !isFree(video.id)) {
 				const free = queue.findIndex((v) => isFree(v.id));
-				if (free !== -1) index = free;
+				if (free !== -1) place(free);
 			}
 		}
+	}
+
+	$effect(() => {
+		index = at;
+		currentId = video?.id ?? '';
+	});
+
+	function place(i: number) {
+		index = i;
+		currentId = queue[i]?.id ?? '';
 	}
 
 	$effect(() => {
@@ -132,7 +145,7 @@
 	function go(step: number) {
 		const target = at + step;
 		if (target < 0 || target >= count) return;
-		index = target;
+		place(target);
 		feedback = '';
 		notice = '';
 		placed = true;
@@ -195,7 +208,7 @@
 			delete saving[reviewed.id];
 			const back = queue.findIndex((v) => v.id === reviewed.id);
 			if (back !== -1) {
-				index = back;
+				place(back);
 				feedback = sent;
 			}
 			const reason = result.type === 'failure' ? result.data?.error : result.error?.message;

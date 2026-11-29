@@ -1,6 +1,9 @@
 import { config, F } from './config.js';
 import { HELP_CHANNEL_ID } from '../help.js';
+import { prizeFor } from './streak.js';
 
+const CLAIM_LATER =
+	"you'll be able to give us your shipping details to claim it in a form at the end of the program!";
 const NOT_TRACKED = 'Stats: not tracked yet, check back later.';
 const OTHER_PLATFORMS = 'Upload it to other platforms too! You can link them in a reply to this thread.';
 
@@ -173,16 +176,14 @@ export const messages = {
 	},
 	/** @param {number} milestone */
 	milestoneDm(milestone) {
-		const form = `the fulfillment form (${config.prizeFormUrl || `${config.siteUrl}/form`})`;
-		return `You hit ${milestone} days! Fill out ${form} to claim your reward.`;
+		return `you've unlocked the ${milestone}-day prize (${prizeFor(milestone)})! ${CLAIM_LATER}`;
 	},
 	/**
 	 * @param {string} slackId
 	 * @param {number} milestone
 	 */
 	milestoneThread(slackId, milestone) {
-		const form = config.prizeFormUrl || `${config.siteUrl}/form`;
-		return `<@${slackId}> you just unlocked the ${milestone}-day prize! 🎉 Fill out ${form} so we know where to ship it.`;
+		return `<@${slackId}> you've unlocked the ${milestone}-day prize (${prizeFor(milestone)})! ${CLAIM_LATER}`;
 	},
 	/**
 	 * @param {string} slackId

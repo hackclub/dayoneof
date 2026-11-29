@@ -437,7 +437,8 @@ export async function runPreviews() {
 	return { checked: submissions.length, filled };
 }
 
-const BOARD_SIZE = 10;
+const BOARD_SIZE = 5;
+const ANNOUNCED_MILESTONES = [15, 25];
 
 /**
  * @param {AirtableRecord[]} records
@@ -524,7 +525,9 @@ export async function runLeaderboard({ force = false } = {}) {
 	// Covers every milestone since the previous board, which went up LEADERBOARD_EVERY_DAYS ago.
 	const since = Date.now() - LEADERBOARD_EVERY_DAYS * 24 * 60 * 60 * 1000;
 	const unlocked = participants.filter(
-		(p) => Date.parse(p.fields[F.participants.lastMilestoneAt] ?? '') > since
+		(p) =>
+			ANNOUNCED_MILESTONES.includes(p.fields[F.participants.lastMilestone]) &&
+			Date.parse(p.fields[F.participants.lastMilestoneAt] ?? '') > since
 	);
 	if (unlocked.length) {
 		const lines = unlocked
