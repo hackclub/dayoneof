@@ -30,7 +30,7 @@
 	];
 
 	const linkedSort = page.url.searchParams.get('sort');
-	let sort = $state<Sort>(sorts.find((s) => s.key === linkedSort)?.key ?? 'date');
+	let sort = $state<Sort>(sorts.find((s) => s.key === linkedSort)?.key ?? 'starred');
 	let tab = $state<Tab>('streak');
 	let picked = $state<Record<string, string>>({});
 
@@ -102,6 +102,7 @@
 		<a class="brand" href="/home">Day One Of{#if data.isDev}<span class="dev-tag">(DEV)</span>{/if}</a>
 		<div class="bar-right">
 			<span class="posted taped" style={numberTape('videos posted')}>{data.videosPosted} video{data.videosPosted === 1 ? '' : 's'} posted</span>
+			<span class="posted taped" style={numberTape('total views')}>{formatViews(data.totalViews)} view{data.totalViews === 1 ? '' : 's'}</span>
 			{#if data.session}
 				{#if data.name}
 					<a class="who" href="/user/{data.session.slackId}">

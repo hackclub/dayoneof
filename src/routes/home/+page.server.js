@@ -22,6 +22,15 @@ function cap(value, max) {
 	return text.length > max ? `${text.slice(0, max - 1).trimEnd()}…` : text;
 }
 
+/** @param {import('$lib/server/airtable.js').AirtableRecord[]} rows */
+function warned(rows) {
+	return rows.some((s) =>
+		String(s.fields[F.submissions.reviewFeedback] ?? '')
+			.split('\n')
+			.some((line) => line.startsWith('Warning: '))
+	);
+}
+
 export async function load({ locals }) {
 	const [participants, allSubmissions] = await Promise.all([
 		airtable.listCached(TABLES.participants, { filterByFormula: PARTICIPANT_HAS_SLACK_ID }),
@@ -40,7 +49,9 @@ export async function load({ locals }) {
 		])
 	);
 
-	const videos = groupByVideo(submissions).map(({ primary, rows, views }) => {
+	const grouped = groupByVideo(submissions);
+	const warnedKeys = new Set(grouped.filter(({ rows }) => warned(rows)).map(({ primary }) => primary.id));
+	const videos = grouped.map(({ primary, rows, views }) => {
 		const platforms = videoPlatforms(rows).map((p) => ({ ...p, title: cap(p.title, TITLE_MAX) }));
 		return {
 			key: primary.id,
@@ -106,7 +117,8 @@ export async function load({ locals }) {
 			(count(me?.fields[F.participants.daysCompleted]) > 0 ||
 				allSubmissions.some((s) => s.fields[F.submissions.slackId] === session.slackId)),
 		videosPosted: videos.length,
-		videos,
+		totalViews: videos.reduce((sum, v) => sum + v.views, 0),
+		videos: videos.filter((v) => !warnedKeys.has(v.key)),
 		byStreak,
 		byViews,
 		byVideo
