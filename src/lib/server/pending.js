@@ -6,7 +6,7 @@ import { messages, statsLine } from './messages.js';
 import { serialize } from './queue.js';
 import { lookupVideo } from './facts.js';
 import { settleParticipant, syncParticipantTotalViews, findParticipant, postFields } from './jobs.js';
-import { addDays, isPostTooOld, isVideoTooShort, freezesAfterPost, nextMilestone } from './streak.js';
+import { addDays, isPostTooOld, isVideoTooShort, freezesAfterPost, nextMilestone, MILESTONES } from './streak.js';
 import { MAX_DURATION_GAP } from './repeats.js';
 
 /** @typedef {import('./airtable.js').AirtableRecord} AirtableRecord */
@@ -151,8 +151,10 @@ export async function countSubmission(participant, fields, stats, pending) {
 
 	const milestone = nextMilestone(streak, participant.fields[F.participants.lastMilestone]);
 	if (milestone) {
-		const announceChannelId = requireEnv('SLACK_ANNOUNCE_CHANNEL_ID', config.announceChannelId);
-		await slack.postMessage(announceChannelId, messages.milestoneAnnounce(slackId, milestone));
+		if (milestone === MILESTONES.at(-1)) {
+			const announceChannelId = requireEnv('SLACK_ANNOUNCE_CHANNEL_ID', config.announceChannelId);
+			await slack.postMessage(announceChannelId, messages.milestoneAnnounce(slackId, milestone));
+		}
 		await slack
 			.postMessage(channel, messages.milestoneThread(slackId, milestone), messageTs)
 			.catch((err) => console.error('milestone thread reply failed', err));

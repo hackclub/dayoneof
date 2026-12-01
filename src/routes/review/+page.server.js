@@ -11,6 +11,7 @@ import { approvePending } from '$lib/server/pending.js';
 import { findParticipant } from '$lib/server/jobs.js';
 import { REVIEW_REACTIONS, revertReview } from '$lib/server/reviews.js';
 import { claim, release, decided, undecided } from '$lib/server/presence.js';
+import { sendEndFormIfFinished } from '$lib/server/shipping.js';
 
 /** @typedef {import('$lib/server/airtable.js').AirtableRecord} AirtableRecord */
 
@@ -373,6 +374,12 @@ async function decide({ id, decision, suggestion, feedback, approver, admin, aut
 			: {})
 	});
 	if (decision !== 'feedback') decided(id, approver, suggestion ? `suggest-${suggestion}` : decision);
+	if (status === 'passed' || status === 'starred') {
+		const participant = await findParticipant(slackId);
+		if (participant) {
+			await sendEndFormIfFinished(participant, id).catch((err) => console.error('end form dm failed', err));
+		}
+	}
 	if (REVIEW_REACTIONS[decision]) {
 		await slack.addReaction(channel, thread, REVIEW_REACTIONS[decision]).catch((err) => {
 			console.error('review reaction failed', err);

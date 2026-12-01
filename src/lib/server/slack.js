@@ -67,6 +67,15 @@ export function postMessage(channel, text, thread_ts, blocks) {
 	return call('chat.postMessage', { channel, text, thread_ts, blocks });
 }
 
+// For channel posts whose links shouldn't expand into previews.
+/**
+ * @param {string} channel
+ * @param {string} text
+ */
+export function postMessageWithoutUnfurls(channel, text) {
+	return call('chat.postMessage', { channel, text, unfurl_links: false, unfurl_media: false });
+}
+
 /**
  * @param {string} channel
  * @param {string} ts

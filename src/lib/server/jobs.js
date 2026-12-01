@@ -438,7 +438,7 @@ export async function runPreviews() {
 }
 
 const BOARD_SIZE = 5;
-const ANNOUNCED_MILESTONES = [15, 25];
+const ANNOUNCED_MILESTONES = [25];
 
 /**
  * @param {AirtableRecord[]} records
@@ -518,9 +518,9 @@ export async function runLeaderboard({ force = false } = {}) {
 		.join('\n');
 
 	const announceChannelId = requireEnv('SLACK_ANNOUNCE_CHANNEL_ID', config.announceChannelId);
-	await slack.postMessage(announceChannelId, `*Longest active streaks*\n${streakLines}`);
-	await slack.postMessage(announceChannelId, `*Most total views*\n${viewLines}\n${VIEWS_LAG_NOTE}`);
-	await slack.postMessage(announceChannelId, `*Highest viewed videos*\n${videoLines}\n${VIEWS_LAG_NOTE}`);
+	await slack.postMessageWithoutUnfurls(announceChannelId, `*Longest active streaks*\n${streakLines}`);
+	await slack.postMessageWithoutUnfurls(announceChannelId, `*Most total views*\n${viewLines}\n${VIEWS_LAG_NOTE}`);
+	await slack.postMessageWithoutUnfurls(announceChannelId, `*Highest viewed videos*\n${videoLines}\n${VIEWS_LAG_NOTE}`);
 
 	// Covers every milestone since the previous board, which went up LEADERBOARD_EVERY_DAYS ago.
 	const since = Date.now() - LEADERBOARD_EVERY_DAYS * 24 * 60 * 60 * 1000;
@@ -536,7 +536,7 @@ export async function runLeaderboard({ force = false } = {}) {
 				return `<@${p.fields[F.participants.slackId]}> · ${milestone}-day prize (${prizeFor(milestone)})`;
 			})
 			.join('\n');
-		await slack.postMessage(announceChannelId, `*Prizes unlocked since the last board* 🎉\n${lines}`);
+		await slack.postMessageWithoutUnfurls(announceChannelId, `*Prizes unlocked since the last board* 🎉\n${lines}`);
 	}
 
 	return {

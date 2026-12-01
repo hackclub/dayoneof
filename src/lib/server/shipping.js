@@ -1,8 +1,15 @@
 // Addresses live in their own table, matched to participants by slack_id, so the sensitive fields
 // are never read by the public pages or anything that lists participants.
-import { SHIPPING_TABLE, TABLES, F, PARTICIPANT_HAS_SLACK_ID } from './config.js';
+import { SHIPPING_TABLE, END_FEEDBACK_TABLE, TABLES, F, PARTICIPANT_HAS_SLACK_ID, appEnv } from './config.js';
 import * as airtable from './airtable.js';
-import { prizesEarned, acceptedDaysBySlackId, reviewedDaysBySlackId } from './streak.js';
+import * as slack from './slack.js';
+import { messages } from './messages.js';
+import {
+	prizesEarned,
+	acceptedDaysBySlackId,
+	reviewedDaysBySlackId,
+	FINISH_REVIEWED_DAYS
+} from './streak.js';
 
 /** @param {string} slackId */
 export function findShipping(slackId) {
@@ -41,6 +48,28 @@ export async function progressOf(participant) {
 		prizes: prizesEarned(participant.fields[F.participants.lastMilestone], accepted),
 		reviewedDays: reviewedDaysBySlackId(submissions).get(slackId) ?? 0
 	};
+}
+
+// DMs the /end link when this review is the one that takes them to FINISH_REVIEWED_DAYS.
+// Prod only, so the dev bot never sends it.
+/**
+ * @param {import('./airtable.js').AirtableRecord} participant
+ * @param {string} submissionId
+ */
+export async function sendEndFormIfFinished(participant, submissionId) {
+	if (appEnv !== 'prod') return;
+	const slackId = participant.fields[F.participants.slackId];
+	const submissions = await airtable.list(TABLES.submissions, {
+		filterByFormula: airtable.eq(F.submissions.slackId, slackId)
+	});
+	const after = reviewedDaysBySlackId(submissions).get(slackId) ?? 0;
+	const before =
+		reviewedDaysBySlackId(submissions.filter((s) => s.id !== submissionId)).get(slackId) ?? 0;
+	if (before >= FINISH_REVIEWED_DAYS || after < FINISH_REVIEWED_DAYS) return;
+	const accepted = acceptedDaysBySlackId(submissions).get(slackId) ?? 0;
+	if (!prizesEarned(participant.fields[F.participants.lastMilestone], accepted).length) return;
+	if (await airtable.find(END_FEEDBACK_TABLE, airtable.eq(F.endFeedback.slackId, slackId))) return;
+	await slack.dmWithoutUnfurls(slackId, messages.endFormDm());
 }
 
 // Keeps eligible_prizes in step with what each participant earned so the table can be worked from directly.

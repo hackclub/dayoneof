@@ -193,6 +193,9 @@ export const messages = {
 	viewMilestoneAnnounce(slackId, url, milestone) {
 		return `<@${slackId}>'s video just passed ${milestone.toLocaleString('en-US')} views! 🎉 ${url}`;
 	},
+	endFormDm() {
+		return `hi! thanks so much for participating in #dayoneof, and congratulations on reaching the end of the program!! this was my first program for hackclub, so it means a lot that you participated in it &lt;3. you can claim your prizes in this form, and give feedback about the event. once again, a reminder that hackclub cannot pay for any customs fees from shipping this to you, so keep that in mind. please fill this form out as soon as you see this, so we can ship it to you immediately, thanks!! ${config.siteUrl}/end`;
+	},
 	reminder() {
 		return "Haven't seen today's video yet. Post it before 3am your time to keep your streak alive.";
 	},
