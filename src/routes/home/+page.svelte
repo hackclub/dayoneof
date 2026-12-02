@@ -610,7 +610,6 @@
 
 	.feed-tools {
 		display: flex;
-		flex-wrap: wrap;
 		align-items: center;
 		gap: 10px;
 	}
@@ -1106,7 +1105,8 @@
 
 	@media (max-width: 40rem) {
 		.bar,
-		.bar-right {
+		.bar-right,
+		.feed-tools {
 			flex-wrap: wrap;
 		}
 
