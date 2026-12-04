@@ -3,6 +3,7 @@ import { mkdir, readdir, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import {
 	config,
+	isPastClose,
 	requireEnv,
 	TABLES,
 	F,
@@ -189,7 +190,8 @@ export async function runReconcile() {
 	for (const listed of participants) {
 		if (waiting.has(listed.fields[F.participants.slackId])) continue;
 		const participant = await ensureTz(listed);
-		const yesterday = addDays(streakDay(participant.fields[F.participants.tz]), -1);
+		const day = addDays(streakDay(participant.fields[F.participants.tz]), -1);
+		const yesterday = isPastClose(day) ? /** @type {string} */ (config.submissionsCloseDay) : day;
 		if (!(participant.fields[F.participants.lastDay] < yesterday)) continue;
 
 		const { daysSettled, broke } = await serialize(async () =>
@@ -579,6 +581,7 @@ export async function runRemind({ force = false } = {}) {
 	for (const participant of participants) {
 		const slackId = participant.fields[F.participants.slackId];
 		const today = streakDay(participant.fields[F.participants.tz]);
+		if (!force && isPastClose(today)) continue;
 		if (!force && participant.fields[F.participants.lastDay] === today) continue;
 		if (!force && participant.fields[F.participants.lastReminderDay] === today) continue;
 		if (!force && localHour(participant.fields[F.participants.tz]) !== REMINDER_HOUR) continue;
@@ -614,6 +617,7 @@ export async function runNudge() {
 		const days = (Date.now() - signedUp) / 86_400_000;
 		if (!(signedUp >= NUDGE_SINCE) || days < NUDGE_AFTER_DAYS) continue;
 		if (localHour(participant.fields[F.participants.tz]) !== NUDGE_HOUR) continue;
+		if (isPastClose(streakDay(participant.fields[F.participants.tz]))) continue;
 
 		const slackId = participant.fields[F.participants.slackId];
 		const posted = await airtable.find(

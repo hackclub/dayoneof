@@ -18,7 +18,8 @@ import {
 	acceptedDaysBySlackId,
 	reviewedDaysBySlackId,
 	FINISH_REVIEWED_DAYS,
-	PRIZE_NAMES
+	PRIZE_NAMES,
+	cantReachNextPrize
 } from './streak.js';
 
 /**
@@ -89,8 +90,47 @@ export async function sendEndFormIfFinished(participant, submissionId) {
 	if (before >= FINISH_REVIEWED_DAYS || after < FINISH_REVIEWED_DAYS) return;
 	const accepted = acceptedDaysBySlackId(submissions).get(slackId) ?? 0;
 	if (!prizesFor(slackId, participant.fields[F.participants.lastMilestone], accepted).length) return;
+	if (participant.fields[F.participants.endFormDmAt]) return;
 	if (await airtable.find(END_FEEDBACK_TABLE, airtable.eq(F.endFeedback.slackId, slackId))) return;
-	await slack.dmWithoutUnfurls(slackId, messages.endFormDm());
+	await sendEndFormDm(participant);
+}
+
+/** @param {import('./airtable.js').AirtableRecord} participant */
+async function sendEndFormDm(participant) {
+	await slack.dmWithoutUnfurls(participant.fields[F.participants.slackId], messages.endFormDm());
+	await airtable.update(TABLES.participants, participant.id, {
+		[F.participants.endFormDmAt]: new Date().toISOString()
+	});
+}
+
+// Hourly: DMs the /end link to anyone it opened early for because their next prize is out of reach.
+export async function runEndFormDms() {
+	if (appEnv !== 'prod') return { endFormDms: 0 };
+	const participants = await airtable.list(TABLES.participants, {
+		filterByFormula: `AND(${PARTICIPANT_HAS_SLACK_ID}, {${F.participants.endFormDmAt}} = BLANK())`
+	});
+	const due = participants.filter((p) => cantReachNextPrize(p.fields));
+	if (!due.length) return { endFormDms: 0 };
+	const [submissions, feedback] = await Promise.all([
+		airtable.list(TABLES.submissions),
+		airtable.list(END_FEEDBACK_TABLE)
+	]);
+	const accepted = acceptedDaysBySlackId(submissions);
+	const submitted = new Set(feedback.map((r) => r.fields[F.endFeedback.slackId]));
+	let sent = 0;
+	for (const participant of due) {
+		const slackId = participant.fields[F.participants.slackId];
+		if (submitted.has(slackId)) continue;
+		const lastMilestone = participant.fields[F.participants.lastMilestone];
+		if (!prizesFor(slackId, lastMilestone, accepted.get(slackId) ?? 0).length) continue;
+		try {
+			await sendEndFormDm(participant);
+			sent++;
+		} catch (err) {
+			console.error('end form dm failed', slackId, err);
+		}
+	}
+	return { endFormDms: sent };
 }
 
 // Keeps eligible_prizes in step with what each participant earned so the table can be worked from directly.

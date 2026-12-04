@@ -2,6 +2,7 @@ import { json } from '@sveltejs/kit';
 import {
 	config,
 	isAdmin,
+	isPastClose,
 	TABLES,
 	F,
 	SUBMISSION_NOT_DELETED,
@@ -114,6 +115,11 @@ async function handleSubmission(event, link, others) {
 		return null;
 	}
 	const participant = await ensureTz(found);
+	if (!admin && isPastClose(streakDay(participant.fields[F.participants.tz]))) {
+		await slack.addReaction(event.channel, event.ts, 'lock');
+		await slack.postMessage(event.channel, messages.submissionsClosed(event.user), event.ts);
+		return null;
+	}
 	/** @param {string} text */
 	const reply = (text) =>
 		slack.postMessage(event.channel, text, event.ts, messages.submissionBlocks(text, participant.fields));

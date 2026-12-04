@@ -63,7 +63,8 @@ export const F = {
 		nudgedAt: 'nudged_at',
 		lastDay: 'last_day',
 		totalViews: 'total_views',
-		warnings: 'warnings'
+		warnings: 'warnings',
+		endFormDmAt: 'end_form_dm_at'
 	},
 	days: {
 		slackId: 'slack_id',

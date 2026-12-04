@@ -94,8 +94,15 @@ export const config = {
 	adminSlackIds: slackIds(priv('ADMIN_SLACK_IDS')),
 	reviewerSlackIds: slackIds(priv('REVIEWER_SLACK_IDS')),
 	// Granted every prize with /end open, whatever their streak or reviews.
-	allPrizesSlackIds: slackIds(priv('ALL_PRIZES_SLACK_IDS'))
+	allPrizesSlackIds: slackIds(priv('ALL_PRIZES_SLACK_IDS')),
+	// Last streak day (YYYY-MM-DD) posts count for, so each person closes at 3am their time after it.
+	submissionsCloseDay: priv('SUBMISSIONS_CLOSE_DAY') || null
 };
+
+/** @param {string} day a streak day in the participant's own timezone */
+export function isPastClose(day) {
+	return !!config.submissionsCloseDay && day > config.submissionsCloseDay;
+}
 
 /** @param {string | undefined} slackId */
 export function isReviewer(slackId) {

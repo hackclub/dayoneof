@@ -89,7 +89,8 @@ function schemaFor(appEnv) {
 				{ name: F.participants.nudgedAt, ...when },
 				{ name: F.participants.lastDay, ...text },
 				{ name: F.participants.totalViews, ...int },
-				{ name: F.participants.warnings, ...int }
+				{ name: F.participants.warnings, ...int },
+				{ name: F.participants.endFormDmAt, ...when }
 			]
 		},
 		{

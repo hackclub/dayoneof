@@ -47,6 +47,10 @@ export const messages = {
 		return `<@${slackId}> the challenge hasn't started yet. Submissions open once 200 people have joined this channel, so invite your friends!`;
 	},
 	/** @param {string} slackId */
+	submissionsClosed(slackId) {
+		return `<@${slackId}> #dayoneof has ended, so submissions are closed. Thanks so much for taking part!`;
+	},
+	/** @param {string} slackId */
 	notSignedIn(slackId) {
 		return `<@${slackId}> you need to sign in with Hack Club Auth before your posts count. Sign in at ${config.siteUrl}/api/auth/login, then post your link again.`;
 	},
