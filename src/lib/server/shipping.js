@@ -1,6 +1,15 @@
 // Addresses live in their own table, matched to participants by slack_id, so the sensitive fields
 // are never read by the public pages or anything that lists participants.
-import { SHIPPING_TABLE, END_FEEDBACK_TABLE, TABLES, F, PARTICIPANT_HAS_SLACK_ID, appEnv } from './config.js';
+import {
+	SHIPPING_TABLE,
+	FINAL_SHIPPING_TABLE,
+	END_FEEDBACK_TABLE,
+	TABLES,
+	F,
+	PARTICIPANT_HAS_SLACK_ID,
+	appEnv,
+	config
+} from './config.js';
 import * as airtable from './airtable.js';
 import * as slack from './slack.js';
 import { messages } from './messages.js';
@@ -8,12 +17,23 @@ import {
 	prizesEarned,
 	acceptedDaysBySlackId,
 	reviewedDaysBySlackId,
-	FINISH_REVIEWED_DAYS
+	FINISH_REVIEWED_DAYS,
+	PRIZE_NAMES
 } from './streak.js';
+
+/**
+ * @param {string | undefined} slackId
+ * @param {number | null | undefined} lastMilestone
+ * @param {number} acceptedDays
+ */
+export function prizesFor(slackId, lastMilestone, acceptedDays) {
+	if (slackId && config.allPrizesSlackIds.includes(slackId)) return PRIZE_NAMES;
+	return prizesEarned(lastMilestone, acceptedDays);
+}
 
 /** @param {string} slackId */
 export function findShipping(slackId) {
-	return airtable.find(SHIPPING_TABLE, airtable.eq(F.shipping.slackId, slackId));
+	return airtable.find(FINAL_SHIPPING_TABLE, airtable.eq(F.shipping.slackId, slackId));
 }
 
 /**
@@ -27,8 +47,8 @@ export async function saveShipping(slackId, fields) {
 		[F.shipping.submittedAt]: new Date().toISOString()
 	};
 	const existing = await findShipping(slackId);
-	if (existing) await airtable.update(SHIPPING_TABLE, existing.id, record);
-	else await airtable.create(SHIPPING_TABLE, record);
+	if (existing) await airtable.update(FINAL_SHIPPING_TABLE, existing.id, record);
+	else await airtable.create(FINAL_SHIPPING_TABLE, record);
 }
 
 /** @param {import('./airtable.js').AirtableRecord | null | undefined} participant */
@@ -44,9 +64,10 @@ export async function progressOf(participant) {
 		filterByFormula: airtable.eq(F.submissions.slackId, slackId)
 	});
 	const accepted = acceptedDaysBySlackId(submissions).get(slackId) ?? 0;
+	const reviewed = reviewedDaysBySlackId(submissions).get(slackId) ?? 0;
 	return {
-		prizes: prizesEarned(participant.fields[F.participants.lastMilestone], accepted),
-		reviewedDays: reviewedDaysBySlackId(submissions).get(slackId) ?? 0
+		prizes: prizesFor(slackId, participant.fields[F.participants.lastMilestone], accepted),
+		reviewedDays: config.allPrizesSlackIds.includes(slackId) ? Math.max(reviewed, FINISH_REVIEWED_DAYS) : reviewed
 	};
 }
 
@@ -67,7 +88,7 @@ export async function sendEndFormIfFinished(participant, submissionId) {
 		reviewedDaysBySlackId(submissions.filter((s) => s.id !== submissionId)).get(slackId) ?? 0;
 	if (before >= FINISH_REVIEWED_DAYS || after < FINISH_REVIEWED_DAYS) return;
 	const accepted = acceptedDaysBySlackId(submissions).get(slackId) ?? 0;
-	if (!prizesEarned(participant.fields[F.participants.lastMilestone], accepted).length) return;
+	if (!prizesFor(slackId, participant.fields[F.participants.lastMilestone], accepted).length) return;
 	if (await airtable.find(END_FEEDBACK_TABLE, airtable.eq(F.endFeedback.slackId, slackId))) return;
 	await slack.dmWithoutUnfurls(slackId, messages.endFormDm());
 }
@@ -86,7 +107,7 @@ export async function syncEligiblePrizes() {
 	let updated = 0;
 	for (const row of shipping) {
 		const slackId = row.fields[F.shipping.slackId];
-		const eligible = prizesEarned(milestones.get(slackId), accepted.get(slackId) ?? 0);
+		const eligible = prizesFor(slackId, milestones.get(slackId), accepted.get(slackId) ?? 0);
 		if ((row.fields[F.shipping.eligiblePrizes] ?? []).join() === eligible.join()) continue;
 		await airtable.update(SHIPPING_TABLE, row.id, { [F.shipping.eligiblePrizes]: eligible });
 		updated++;

@@ -10,6 +10,7 @@
 import {
 	tablesFor,
 	shippingTableFor,
+	finalShippingTableFor,
 	statsTableFor,
 	feedbackTableFor,
 	endFeedbackTableFor,
@@ -46,6 +47,25 @@ const multiSelect = (names) => ({
 /** @param {'dev' | 'prod'} appEnv */
 function schemaFor(appEnv) {
 	const TABLES = tablesFor(appEnv);
+	const shippingFields = [
+		{ name: F.shipping.slackId, ...text },
+		{ name: F.shipping.firstName, ...text },
+		{ name: F.shipping.lastName, ...text },
+		{ name: F.shipping.email, type: 'email' },
+		{ name: F.shipping.slackUsername, ...text },
+		{ name: F.shipping.addressLine1, ...text },
+		{ name: F.shipping.addressLine2, ...text },
+		{ name: F.shipping.city, ...text },
+		{ name: F.shipping.state, ...text },
+		{ name: F.shipping.zip, ...text },
+		{ name: F.shipping.country, ...text },
+		{ name: F.shipping.birthday, type: 'date', options: { dateFormat: { name: 'iso' } } },
+		{ name: F.shipping.shirtSize, ...select(SHIRT_SIZES) },
+		{ name: F.shipping.phone, type: 'phoneNumber' },
+		{ name: F.shipping.eligiblePrizes, ...multiSelect(PRIZE_NAMES) },
+		{ name: F.shipping.shippedPrizes, ...multiSelect(PRIZE_NAMES) },
+			{ name: F.shipping.submittedAt, ...when }
+	];
 	return [
 		{
 			name: TABLES.participants,
@@ -126,28 +146,8 @@ function schemaFor(appEnv) {
 				{ name: F.submissions.accountHandle, ...text }
 			]
 		},
-		{
-			name: shippingTableFor(appEnv),
-			fields: [
-				{ name: F.shipping.slackId, ...text },
-				{ name: F.shipping.firstName, ...text },
-				{ name: F.shipping.lastName, ...text },
-				{ name: F.shipping.email, type: 'email' },
-				{ name: F.shipping.slackUsername, ...text },
-				{ name: F.shipping.addressLine1, ...text },
-				{ name: F.shipping.addressLine2, ...text },
-				{ name: F.shipping.city, ...text },
-				{ name: F.shipping.state, ...text },
-				{ name: F.shipping.zip, ...text },
-				{ name: F.shipping.country, ...text },
-				{ name: F.shipping.birthday, type: 'date', options: { dateFormat: { name: 'iso' } } },
-				{ name: F.shipping.shirtSize, ...select(SHIRT_SIZES) },
-				{ name: F.shipping.phone, type: 'phoneNumber' },
-				{ name: F.shipping.eligiblePrizes, ...multiSelect(PRIZE_NAMES) },
-				{ name: F.shipping.shippedPrizes, ...multiSelect(PRIZE_NAMES) },
-				{ name: F.shipping.submittedAt, ...when }
-			]
-		},
+		{ name: shippingTableFor(appEnv), fields: shippingFields },
+		{ name: finalShippingTableFor(appEnv), fields: shippingFields },
 		{
 			name: statsTableFor(appEnv),
 			fields: Object.entries(F.stats).map(([key, name]) =>

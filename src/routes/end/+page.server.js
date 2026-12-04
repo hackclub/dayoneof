@@ -4,7 +4,7 @@ import { YES_MAYBE_NO } from '$lib/server/schema.js';
 import * as airtable from '$lib/server/airtable.js';
 import { findParticipant } from '$lib/server/jobs.js';
 import { saveShipping, progressOf } from '$lib/server/shipping.js';
-import { FINISH_REVIEWED_DAYS } from '$lib/server/streak.js';
+import { FINISH_REVIEWED_DAYS, cantReachNextPrize } from '$lib/server/streak.js';
 import { validateShipping } from '$lib/regions';
 import { SHIRT_PRIZE } from '$lib/prizes';
 
@@ -46,7 +46,7 @@ async function standing(participant) {
 	const p = participant?.fields ?? {};
 	const days = p[F.participants.daysCompleted] ?? 0;
 	const { prizes, reviewedDays } = await progressOf(participant);
-	const finished = reviewedDays >= FINISH_REVIEWED_DAYS;
+	const finished = reviewedDays >= FINISH_REVIEWED_DAYS || cantReachNextPrize(p);
 	return {
 		days,
 		reachedDay2: prizes.length > 0,

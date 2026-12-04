@@ -10,7 +10,7 @@ import {
 	SUBMISSION_NOT_DELETED,
 	SUBMISSION_CHECKED
 } from './config.js';
-import { tablesFor, shippingTableFor } from './schema.js';
+import { tablesFor, shippingTableFor, finalShippingTableFor } from './schema.js';
 import * as airtable from './airtable.js';
 import * as slack from './slack.js';
 import * as unified from './unified.js';
@@ -654,7 +654,9 @@ export async function runBackup() {
 		...Object.values(tablesFor('prod')),
 		...Object.values(tablesFor('dev')),
 		shippingTableFor('prod'),
-		shippingTableFor('dev')
+		shippingTableFor('dev'),
+		finalShippingTableFor('prod'),
+		finalShippingTableFor('dev')
 	];
 	/** @type {Record<string, AirtableRecord[]>} */
 	const snapshot = {};

@@ -5,6 +5,7 @@ import { env as publicEnv } from '$env/dynamic/public';
 import {
 	tablesFor,
 	shippingTableFor,
+	finalShippingTableFor,
 	statsTableFor,
 	feedbackTableFor,
 	endFeedbackTableFor
@@ -25,6 +26,7 @@ export const appEnv = env.APP_ENV?.trim().toLowerCase() === 'prod' ? 'prod' : 'd
 // One base, two sets of tables — dev reads and writes the `_dev` copies.
 export const TABLES = tablesFor(appEnv);
 export const SHIPPING_TABLE = shippingTableFor(appEnv);
+export const FINAL_SHIPPING_TABLE = finalShippingTableFor(appEnv);
 export const STATS_TABLE = statsTableFor(appEnv);
 export const FEEDBACK_TABLE = feedbackTableFor(appEnv);
 export const END_FEEDBACK_TABLE = endFeedbackTableFor(appEnv);
@@ -90,7 +92,9 @@ export const config = {
 	maxPostAgeDays: Number(priv('MAX_POST_AGE_DAYS')) || 1,
 	minVideoSeconds: 15,
 	adminSlackIds: slackIds(priv('ADMIN_SLACK_IDS')),
-	reviewerSlackIds: slackIds(priv('REVIEWER_SLACK_IDS'))
+	reviewerSlackIds: slackIds(priv('REVIEWER_SLACK_IDS')),
+	// Granted every prize with /end open, whatever their streak or reviews.
+	allPrizesSlackIds: slackIds(priv('ALL_PRIZES_SLACK_IDS'))
 };
 
 /** @param {string | undefined} slackId */

@@ -10,7 +10,8 @@ import {
 	viewMilestoneCrossed,
 	afterDeletingPost,
 	postEarnedFreeze,
-	isSameDayUpload
+	isSameDayUpload,
+	cantReachNextPrize
 } from '../src/lib/server/streak.js';
 
 test('streakDay rolls over at 3am local time', () => {
@@ -168,4 +169,25 @@ test('isSameDayUpload also accepts the replaced video\'s upload day, and refuses
 	assert.equal(isSameDayUpload(ny, '2026-11-15T23:00:00Z', '2026-11-17', '2026-11-16T22:00:00Z'), false);
 	assert.equal(isSameDayUpload(ny, null, '2026-11-17'), false);
 	assert.equal(isSameDayUpload(ny, 'not a date', '2026-11-17'), false);
+});
+
+test('cantReachNextPrize counts the days left through the cutoff', () => {
+	const now = new Date('2026-12-04T12:00:00Z');
+	/**
+	 * @param {number} lastMilestone
+	 * @param {number} currentStreak
+	 * @param {string} lastDay
+	 */
+	const p = (lastMilestone, currentStreak, lastDay) => ({
+		last_milestone: lastMilestone,
+		current_streak: currentStreak,
+		last_day: lastDay,
+		tz: 'UTC'
+	});
+	assert.equal(cantReachNextPrize(p(2, 0, '2026-12-01'), now), false);
+	assert.equal(cantReachNextPrize(p(2, 0, '2026-12-01'), new Date('2026-12-05T12:00:00Z')), true);
+	assert.equal(cantReachNextPrize(p(7, 9, '2026-12-04'), now), false);
+	assert.equal(cantReachNextPrize(p(7, 8, '2026-12-04'), now), true);
+	assert.equal(cantReachNextPrize(p(7, 8, '2026-12-03'), now), false);
+	assert.equal(cantReachNextPrize(p(25, 30, '2026-12-04'), now), true);
 });

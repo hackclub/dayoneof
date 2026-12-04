@@ -1,4 +1,5 @@
-// DMs everyone with 25 reviewed days a link to /end. Safe to rerun until the program ends: anyone
+// DMs everyone /end opened early for (no next prize in reach) a link to it. The server DMs
+// whoever reaches 25 reviewed days itself. Safe to rerun until the program ends: anyone
 // in the sent log or who already submitted the form is skipped.
 //
 //   node --env-file=.env scripts/dm_end_form.js                 # print who would get it
@@ -12,7 +13,8 @@ import {
 	prizesEarned,
 	acceptedDaysBySlackId,
 	reviewedDaysBySlackId,
-	FINISH_REVIEWED_DAYS
+	FINISH_REVIEWED_DAYS,
+	cantReachNextPrize
 } from '../src/lib/server/streak.js';
 
 const API = 'https://api.airtable.com/v0';
@@ -92,12 +94,18 @@ async function airtableRows(table, filterByFormula, fields) {
 	return rows;
 }
 
-// Same rule as /end before the program ends: a prize earned and 25 reviewed days.
+// Same rule as /end before the program ends, minus the 25 reviewed days the server already DMs.
 async function finisherSlackIds() {
 	const tables = tablesFor(appEnv);
 	const sf = F.submissions;
 	const [participants, submissions] = await Promise.all([
-		airtableRows(tables.participants, PARTICIPANT_HAS_SLACK_ID, [F.participants.slackId, F.participants.lastMilestone]),
+		airtableRows(tables.participants, PARTICIPANT_HAS_SLACK_ID, [
+			F.participants.slackId,
+			F.participants.lastMilestone,
+			F.participants.currentStreak,
+			F.participants.lastDay,
+			F.participants.tz
+		]),
 		airtableRows(tables.submissions, 'TRUE()', [sf.slackId, sf.day, sf.countedTowardStreak, sf.deletedAt, sf.reviewStatus])
 	]);
 	const records = submissions.map((fields) => ({ fields }));
@@ -108,8 +116,9 @@ async function finisherSlackIds() {
 			participants
 				.filter((p) => {
 					const id = p[F.participants.slackId];
-					if ((reviewed.get(id) ?? 0) < FINISH_REVIEWED_DAYS) return false;
-					return prizesEarned(p[F.participants.lastMilestone], accepted.get(id) ?? 0).length > 0;
+					const prizes = prizesEarned(p[F.participants.lastMilestone], accepted.get(id) ?? 0);
+					if (!prizes.length) return false;
+					return (reviewed.get(id) ?? 0) < FINISH_REVIEWED_DAYS && cantReachNextPrize(p);
 				})
 				.map((p) => p[F.participants.slackId])
 		)

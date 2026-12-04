@@ -18,8 +18,8 @@ import { isYswsEligible } from '$lib/server/verification.js';
 import { programStats, statsHistory, runStatsSnapshot, easternDate } from '$lib/server/stats.js';
 import { deleteSubmission, restoreSubmission, sweepDeletedMessages } from '$lib/server/deletion.js';
 import { serialize } from '$lib/server/queue.js';
-import { prizesEarned, acceptedDaysBySlackId, isPostTooOld, isVideoTooShort } from '$lib/server/streak.js';
-import { prizesEarnedBy } from '$lib/server/shipping.js';
+import { acceptedDaysBySlackId, isPostTooOld, isVideoTooShort } from '$lib/server/streak.js';
+import { prizesEarnedBy, prizesFor } from '$lib/server/shipping.js';
 import { groupByVideo } from '$lib/server/videos.js';
 import { runPending, approvePending } from '$lib/server/pending.js';
 
@@ -108,8 +108,10 @@ export async function load({ locals }) {
 	const participantBySlackId = new Map(participants.map((p) => [p.fields[F.participants.slackId], p]));
 	const acceptedDays = acceptedDaysBySlackId(allSubmissions);
 	/** @param {import('$lib/server/airtable.js').AirtableRecord | undefined} p */
-	const earned = (p) =>
-		prizesEarned(p?.fields[F.participants.lastMilestone], acceptedDays.get(p?.fields[F.participants.slackId]) ?? 0);
+	const earned = (p) => {
+		const slackId = p?.fields[F.participants.slackId];
+		return prizesFor(slackId, p?.fields[F.participants.lastMilestone], acceptedDays.get(slackId) ?? 0);
+	};
 	const shipping = (shippingRecords ?? [])
 		.map((r) => {
 			const f = r.fields;

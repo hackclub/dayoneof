@@ -21,6 +21,12 @@ export function shippingTableFor(appEnv) {
 	return appEnv === 'prod' ? 'shipping' : 'shipping_dev';
 }
 
+// Shipping details from /end only, kept apart from the earlier prize form's rows.
+/** @param {'dev' | 'prod'} appEnv */
+export function finalShippingTableFor(appEnv) {
+	return appEnv === 'prod' ? 'final_shipping_details' : 'final_shipping_details_dev';
+}
+
 /** @param {'dev' | 'prod'} appEnv */
 export function statsTableFor(appEnv) {
 	return appEnv === 'prod' ? 'stats' : 'stats_dev';

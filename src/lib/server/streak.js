@@ -129,6 +129,23 @@ export function prizesEarned(lastMilestone, acceptedDays) {
 
 // Reviewed days needed before /end opens ahead of the program ending.
 export const FINISH_REVIEWED_DAYS = 25;
+
+// Last day a streak can still count toward a prize; /end opens early for anyone who can't reach one.
+export const PRIZE_CUTOFF_DAY = '2026-12-10';
+
+/**
+ * @param {Record<string, any>} participant
+ * @param {Date} [now]
+ */
+export function cantReachNextPrize(participant, now = new Date()) {
+	const next = MILESTONES.find((m) => m > (participant[F.participants.lastMilestone] ?? 0));
+	if (!next) return true;
+	const today = streakDay(participant[F.participants.tz], now);
+	const first = (participant[F.participants.lastDay] ?? '') >= today ? addDays(today, 1) : today;
+	const daysLeft = Math.max(0, (Date.parse(PRIZE_CUTOFF_DAY) - Date.parse(first)) / 86_400_000 + 1);
+	return (participant[F.participants.currentStreak] ?? 0) + daysLeft < next;
+}
+
 const REVIEWED_STATUSES = ['passed', 'starred'];
 
 // Days per participant with a counted post that's still up and wasn't rejected.
