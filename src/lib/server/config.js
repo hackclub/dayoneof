@@ -96,7 +96,9 @@ export const config = {
 	// Granted every prize with /end open, whatever their streak or reviews.
 	allPrizesSlackIds: slackIds(priv('ALL_PRIZES_SLACK_IDS')),
 	// One instant (ISO 8601) submissions close for everyone, e.g. 2026-12-12T03:00:00-05:00.
-	submissionsCloseAt: dateOrNull(priv('SUBMISSIONS_CLOSE_AT'))
+	submissionsCloseAt: dateOrNull(priv('SUBMISSIONS_CLOSE_AT')),
+	// Set to exactly "true" once prizes are claimed: only the landing page and profiles stay up.
+	programDone: priv('PROGRAM_DONE') === 'true'
 };
 
 /** @param {string | undefined} value */

@@ -67,7 +67,7 @@
 		<div class="bar-right">
 			{#if data.session}
 				<a class="ghost-btn" href="/api/auth/logout">Sign out</a>
-			{:else}
+			{:else if !data.programDone}
 				<a class="ghost-btn" href="/api/auth/login">Sign in with Hack Club</a>
 			{/if}
 		</div>

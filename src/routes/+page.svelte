@@ -10,6 +10,7 @@
 	import { holdingTape, numberTape, sprite, tape } from '$lib/asset_sheet';
 	import { formatViews } from '$lib/format';
 	import { SITE_URL } from '$lib/site';
+	import VideoWall from '$lib/video_wall.svelte';
 
 	let { data } = $props();
 
@@ -241,10 +242,40 @@
 						<img src={wordmark} alt="Day one of anything you want." width="349" height="251" fetchpriority="high" />
 						{#if data.isDev}<span class="dev-tag">(DEV)</span>{/if}
 					</h1>
-					<p class="sub">
+					{#if data.archived}
+						<p class="ended">
+							<a href="https://hackclub.enterprise.slack.com/archives/C0C2U1ANNP7" target="_blank" rel="noopener"
+								>#dayoneof</a
+							> has ended! thanks so much for participating!! this was the first hackclub program
+							i've ran, so it really means a lot that you participated :) join
+							<a href="https://hackclub.enterprise.slack.com/archives/C0CR1H5KSKD" target="_blank" rel="noopener"
+								>#content</a
+							> to talk about creating videos with fellow Hack Clubbers! -
+							<a href="https://hackclub.enterprise.slack.com/team/U0795SNGE9L" target="_blank" rel="noopener"
+								>@darsh</a
+							>
+						</p>
+						{#if data.final}
+							<ul class="final-stats">
+								{#each [
+									{ value: formatViews(data.totalViews), label: 'views' },
+									{ value: data.final.posters, label: 'creators' },
+									{ value: data.final.videosPosted, label: 'unique videos' },
+									{ value: data.final.prizesGiven, label: 'prizes given' },
+									{ value: data.final.reached25, label: '25-day streaks' }
+								] as stat, i}
+									<li>
+										<span class="final-num taped" style={numberTape('final', i)}>{stat.value}</span>
+										<span class="final-label">{stat.label}</span>
+									</li>
+								{/each}
+							</ul>
+						{/if}
+					{/if}
+					<p class="sub" class:faded={data.archived}>
 						Most people spend too much time scrolling. Post content instead, and get prizes for it.
 					</p>
-					<p class="desc">
+					<p class="desc" class:faded={data.archived}>
 						Post a shortform video every day for a month, about anything at all. Get feedback from
 						others to improve your content every day, and earn bonus stickers for giving feedback on
 						theirs.
@@ -256,9 +287,10 @@
 							name="email"
 							placeholder="you@example.com"
 							required
+							disabled={data.archived}
 							aria-label="Email address"
 						/>
-						<button type="submit">Start day one</button>
+						<button type="submit" disabled={data.archived}>{data.archived ? 'Finished!' : 'Start day one'}</button>
 					</form>
 					<p class="signup-note">
 						Not on the Hack Club Slack yet?
@@ -374,18 +406,35 @@
 				</div>
 			</section>
 
-			<section>
-				<h2 class="eyebrow">Need a reel idea?</h2>
-				<div class="idea-box">
-					{#key ideaIndex}
-						<p class="idea-text">
-							<span class="mark" aria-hidden="true">&gt;</span>
-							<span class="idea-line">{reelIdeas[ideaIndex]}</span>
-						</p>
-					{/key}
-					<button class="roll-btn" type="button" onclick={generateIdea}>Generate idea</button>
-				</div>
-			</section>
+			{#if data.wall}
+				<section class="wall">
+					<VideoWall
+						videos={data.wall.videos}
+						byStreak={data.wall.byStreak}
+						byViews={data.wall.byViews}
+						byVideo={data.wall.byVideo}
+						perPage={10}
+						columns={5}
+						heading="h2"
+						title="Videos participants made!"
+					/>
+				</section>
+			{/if}
+
+			{#if !data.archived}
+				<section>
+					<h2 class="eyebrow">Need a reel idea?</h2>
+					<div class="idea-box">
+						{#key ideaIndex}
+							<p class="idea-text">
+								<span class="mark" aria-hidden="true">&gt;</span>
+								<span class="idea-line">{reelIdeas[ideaIndex]}</span>
+							</p>
+						{/key}
+						<button class="roll-btn" type="button" onclick={generateIdea}>Generate idea</button>
+					</div>
+				</section>
+			{/if}
 
 			<section class="tight">
 				<div class="prizes-and-stats">
@@ -422,7 +471,11 @@
 								<span>most viewed reel</span><span class="num taped" style={numberTape('receipt', 1)}>{formatViews(data.mostViewedVideo)}</span>
 							</div>
 							<div class="stat-line">
-								<span>participants</span><span class="num taped" style={numberTape('receipt', 2)}>{data.participants}</span>
+								{#if data.final}
+									<span>creators</span><span class="num taped" style={numberTape('receipt', 2)}>{data.final.posters}</span>
+								{:else}
+									<span>participants</span><span class="num taped" style={numberTape('receipt', 2)}>{data.participants}</span>
+								{/if}
 							</div>
 						</div>
 					</div>
@@ -492,7 +545,7 @@
 				</div>
 			</section>
 
-			<section class="faq-and-board">
+			<section class="faq-and-board" class:archived={data.archived}>
 				<div class="faq-col">
 					<h2 class="eyebrow">Got questions?</h2>
 					<div class="accordion">
@@ -527,26 +580,27 @@
 						{/each}
 					</div>
 				</div>
-
-				<aside class="receipt board">
-					<span class="tape-strip holding" style={holdingTape('card', 1)}></span>
-					<p class="receipt-title">Leaderboard</p>
-					<ol class="rows">
-						{#each data.leaderboard as person, i}
-							<li class="stat-line">
-								<span class="rank">{i + 1}</span>
-								{#if person.slackId}
-									<a class="row-name" href="/user/{person.slackId}">{person.name}</a>
-								{:else}
-									<span class="row-name">{person.name}</span>
-								{/if}
-								<span class="num taped" style={numberTape('board', i)}>{person.streak}d</span>
-							</li>
-						{:else}
-							<li class="empty-row">Nobody's started a streak yet. Be the first!</li>
-						{/each}
-					</ol>
-				</aside>
+				{#if !data.archived}
+					<aside class="receipt board">
+						<span class="tape-strip holding" style={holdingTape('card', 1)}></span>
+						<p class="receipt-title">Leaderboard</p>
+						<ol class="rows">
+							{#each data.leaderboard as person, i}
+								<li class="stat-line">
+									<span class="rank">{i + 1}</span>
+									{#if person.slackId}
+										<a class="row-name" href="/user/{person.slackId}">{person.name}</a>
+									{:else}
+										<span class="row-name">{person.name}</span>
+									{/if}
+									<span class="num taped" style={numberTape('board', i)}>{person.streak}d</span>
+								</li>
+							{:else}
+								<li class="empty-row">Nobody's started a streak yet. Be the first!</li>
+							{/each}
+						</ol>
+					</aside>
+				{/if}
 			</section>
 		</main>
 
@@ -660,6 +714,60 @@
 		max-width: 44ch;
 	}
 
+	.ended {
+		margin-top: 0.9em;
+		font-size: 1.1em;
+		font-weight: 600;
+		max-width: 52ch;
+		line-height: 1.5;
+	}
+
+	.ended a {
+		color: var(--accent);
+		font-weight: 800;
+	}
+
+	.final-stats {
+		list-style: none;
+		margin: 1em 0 0;
+		padding: 0.9em 0.4em 0.7em;
+		display: grid;
+		grid-template-columns: repeat(5, minmax(0, 1fr));
+		gap: 0.4em;
+		background: var(--paper), var(--pencil);
+		border: 3px solid transparent;
+		border-radius: 12px 6px 10px 6px/6px 12px 6px 10px;
+		box-shadow: 4px 5px 0 var(--shadow);
+	}
+
+	.final-stats li {
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		gap: 0.45em;
+		text-align: center;
+	}
+
+	.final-num {
+		padding: 2px 10px;
+		font-weight: 800;
+		font-size: 1em;
+		color: var(--accent-ink);
+		font-variant-numeric: tabular-nums;
+	}
+
+	.final-label {
+		font-size: 0.8em;
+		font-weight: 600;
+		line-height: 1.2;
+		color: var(--ink-soft);
+	}
+
+	.sub.faded,
+	.desc.faded {
+		opacity: 0.45;
+	}
+
 	.desc {
 		margin-top: 0.7em;
 		font-size: 1.1em;
@@ -686,6 +794,11 @@
 		color: var(--ink);
 		flex: 1 1 220px;
 		min-width: 0;
+	}
+
+	.signup input:disabled {
+		opacity: 0.5;
+		cursor: not-allowed;
 	}
 
 	.signup input:focus-visible {
@@ -717,11 +830,15 @@
 		box-shadow: inset 0 -5px 0 var(--ink);
 	}
 
-	.signup button:hover {
+	.signup button:hover:enabled {
 		filter: brightness(1.08);
 	}
 
-	.signup button:active {
+	.signup button:disabled {
+		cursor: default;
+	}
+
+	.signup button:active:enabled {
 		padding: 13px 22px;
 		box-shadow: none;
 		transform: none;
@@ -1459,6 +1576,37 @@
 		align-items: start;
 	}
 
+	.faq-and-board.archived {
+		grid-template-columns: 1fr;
+	}
+
+	/* The feed's parts join this grid so the board can sit in the tiles' row and match its height. */
+	.wall {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr) clamp(23rem, 27vw / var(--zoom), 32rem);
+		column-gap: clamp(1.25rem, 2.2vw / var(--zoom), 2.75rem);
+		row-gap: clamp(0.6rem, 1.6vh / var(--zoom), 1.25rem);
+		align-items: start;
+	}
+
+	.wall :global(.feed),
+	.wall :global(.feed-head) {
+		display: contents;
+	}
+
+	.wall :global(.feed > *),
+	.wall :global(.feed-head > *) {
+		grid-column: 1;
+	}
+
+	.wall :global(.board) {
+		grid-column: 2;
+		grid-row: 2 / span 2;
+		align-self: stretch;
+		contain: size;
+		--row-min: 2rem;
+	}
+
 	.accordion {
 		display: flex;
 		flex-direction: column;
@@ -1658,8 +1806,15 @@
 
 	@media (max-width: 760px) {
 		.hero,
+		.wall,
 		.faq-and-board {
 			grid-template-columns: 1fr;
+		}
+
+		.wall :global(.board) {
+			grid-column: 1;
+			grid-row: auto;
+			contain: none;
 		}
 
 		.prize-box {
