@@ -48,7 +48,8 @@ export function videoPlatforms(rows) {
 			thumbnail: String(s.fields[F.submissions.thumbnailUrl] ?? ''),
 			views: Number(s.fields[F.submissions.views] ?? 0)
 		}))
-		.sort((a, b) => b.views - a.views);
+		// YouTube first while archive thumbnails are down, since only its thumbnails still load.
+		.sort((a, b) => Number(b.platform === 'youtube') - Number(a.platform === 'youtube') || b.views - a.views);
 }
 
 /**

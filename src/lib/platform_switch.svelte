@@ -7,7 +7,7 @@
 		value?: string;
 	} = $props();
 
-	// Unpicked means the first platform, which the server sorts to the most viewed.
+	// Unpicked means the first platform, which the server sorts to YouTube, then the most viewed.
 	const current = $derived(value || platforms[0]?.platform);
 
 	const names: Record<string, string> = { youtube: 'YouTube', tiktok: 'TikTok', instagram: 'Instagram' };

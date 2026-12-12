@@ -22,7 +22,7 @@ test('groups other platforms under their video and sums their views', () => {
 			['recC', ['recC'], 5]
 		]
 	);
-	assert.equal(videoPlatforms(groups[0].rows)[0].platform, 'tiktok');
+	assert.deepEqual(videoPlatforms(groups[0].rows).map((p) => p.platform), ['youtube', 'tiktok']);
 });
 
 test('combineStats keeps unknown counters unknown', () => {
