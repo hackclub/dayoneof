@@ -7,6 +7,8 @@
 	import sticker2 from '$lib/assets/sticker2.webp';
 	import wordmark from '$lib/assets/wordmark.webp';
 	import reelDarshCover from '$lib/assets/reel_darsh_cover.jpg';
+	import reelMiraiCover from '$lib/assets/reel_mirai_cover.jpg';
+	import reelVenusianCover from '$lib/assets/reel_venusian_cover.jpg';
 	import { holdingTape, numberTape, sprite, tape } from '$lib/asset_sheet';
 	import { formatViews } from '$lib/format';
 	import { SITE_URL } from '$lib/site';
@@ -18,13 +20,12 @@
 	const description =
 		'Post a short-form video every day for a month and earn free prizes. A Hack Club challenge for teens 13–18.';
 
-	// Participants' reels, played from the unified-socials archive rather than Instagram.
+	// Participants' reels. Those with a src play from the unified-socials archive; the rest open on YouTube.
 	const reels = [
 		{
-			src: 'https://archive.hackclub.com/archive/4fJ31/yt-dlp',
-			poster: 'https://archive.hackclub.com/thumb/4fJ31',
-			handle: 'speed',
-			url: 'https://www.instagram.com/reel/DfF6yAfzvzB/'
+			poster: reelMiraiCover,
+			handle: 'miraiyexircon',
+			url: 'https://www.youtube.com/watch?v=jeRoKnyKqWE'
 		},
 		{
 			src: 'https://archive.hackclub.com/gallery/oV2FH/file/001.mp4',
@@ -34,10 +35,9 @@
 			url: 'https://www.instagram.com/p/DfQG0eVhhuv/'
 		},
 		{
-			src: 'https://archive.hackclub.com/archive/iGsEh/yt-dlp',
-			poster: 'https://archive.hackclub.com/thumb/iGsEh',
-			handle: 'fizzyf15h',
-			url: 'https://www.instagram.com/reel/DfOWgW_iNUw/'
+			poster: reelVenusianCover,
+			handle: 'ur_local_venusian',
+			url: 'https://www.youtube.com/watch?v=Hv96TJhWaqE'
 		}
 	];
 	let reelIndex = $state(1);
@@ -335,6 +335,12 @@
 						<span class="tape-strip holding" style={holdingTape('reel', 2)}></span>
 						<div class="screen">
 							{#key reelIndex}
+								{#if !reels[reelIndex].src}
+									<!-- The play link below is the keyboard way in; clicking the poster is a shortcut. -->
+									<a href={reels[reelIndex].url} target="_blank" rel="noopener" tabindex="-1" aria-hidden="true">
+										<img src={reels[reelIndex].poster} alt="" />
+									</a>
+								{:else}
 								<!-- The play button below is the keyboard way in; clicking the video is a shortcut. -->
 								<!-- svelte-ignore a11y_media_has_caption, a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
 								<video
@@ -350,12 +356,25 @@
 									playsinline
 									preload="metadata"
 								></video>
+								{/if}
 							{/key}
 							{#if !paused}
 								<span class="playing-badge"><span class="blip"></span>playing</span>
 							{/if}
 
 							<div class="reel-bar">
+								{#if !reels[reelIndex].src}
+									<a
+										class="reel-btn"
+										href={reels[reelIndex].url}
+										target="_blank"
+										rel="noopener"
+										aria-label="Watch reel on YouTube"
+									>
+										<span class="reel-icon" style={sprite('badge_play')}></span>
+									</a>
+									<span class="reel-time">watch on YouTube</span>
+								{:else}
 								<button
 									class="reel-btn"
 									type="button"
@@ -397,6 +416,7 @@
 									</svg>
 									<span class="sound-word">sound</span>{muted ? 'off' : 'on'}
 								</button>
+								{/if}
 							</div>
 						</div>
 						<a class="credit" href={reels[reelIndex].url} target="_blank" rel="noopener"
