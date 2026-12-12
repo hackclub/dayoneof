@@ -95,13 +95,19 @@ export const config = {
 	reviewerSlackIds: slackIds(priv('REVIEWER_SLACK_IDS')),
 	// Granted every prize with /end open, whatever their streak or reviews.
 	allPrizesSlackIds: slackIds(priv('ALL_PRIZES_SLACK_IDS')),
-	// Last streak day (YYYY-MM-DD) posts count for, so each person closes at 3am their time after it.
-	submissionsCloseDay: priv('SUBMISSIONS_CLOSE_DAY') || null
+	// One instant (ISO 8601) submissions close for everyone, e.g. 2026-12-12T03:00:00-05:00.
+	submissionsCloseAt: dateOrNull(priv('SUBMISSIONS_CLOSE_AT'))
 };
 
-/** @param {string} day a streak day in the participant's own timezone */
-export function isPastClose(day) {
-	return !!config.submissionsCloseDay && day > config.submissionsCloseDay;
+/** @param {string | undefined} value */
+function dateOrNull(value) {
+	const date = value ? new Date(value) : null;
+	if (date && Number.isNaN(date.getTime())) throw new Error(`Invalid date: ${value}`);
+	return date;
+}
+
+export function isPastClose(now = new Date()) {
+	return !!config.submissionsCloseAt && now >= config.submissionsCloseAt;
 }
 
 /** @param {string | undefined} slackId */

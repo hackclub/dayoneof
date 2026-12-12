@@ -115,7 +115,7 @@ async function handleSubmission(event, link, others) {
 		return null;
 	}
 	const participant = await ensureTz(found);
-	if (!admin && isPastClose(streakDay(participant.fields[F.participants.tz]))) {
+	if (!admin && isPastClose()) {
 		await slack.addReaction(event.channel, event.ts, 'lock');
 		await slack.postMessage(event.channel, messages.submissionsClosed(event.user), event.ts);
 		return null;
