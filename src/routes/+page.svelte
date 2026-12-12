@@ -855,7 +855,9 @@
 	}
 
 	.signup button:disabled {
-		cursor: default;
+		opacity: 0.5;
+		filter: grayscale(1);
+		cursor: not-allowed;
 	}
 
 	.signup button:active:enabled {

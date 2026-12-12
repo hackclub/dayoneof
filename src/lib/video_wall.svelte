@@ -195,9 +195,6 @@
 						{/if}
 						<span class="play" aria-hidden="true"><span style={sprite('badge_arrow')}></span></span>
 						<span class="tile-foot">
-							{#if video.starred}
-								<span class="starred-label taped" style={numberTape('starred', i)}>Starred</span>
-							{/if}
 							{#if shown.title}<span class="tile-title">{shown.title}</span>{/if}
 							<span class="tile-views">{formatViews(video.views)} views</span>
 						</span>
@@ -225,7 +222,10 @@
 					onclick={() => pageIndex--}
 					aria-label="Previous page">←</button
 				>
-				<span class="page-count">{pageIndex + 1} / {pageCount}</span>
+				<!-- As wide as the widest count, so the arrows don't shift as the digits change. -->
+				<span class="page-count" style="min-width: {String(pageCount).length * 2 + 3}ch"
+					>{pageIndex + 1} / {pageCount}</span
+				>
 				<button
 					type="button"
 					class="page-btn"
@@ -511,15 +511,6 @@
 		filter: drop-shadow(2px 3px 0 var(--shadow));
 	}
 
-	.starred-label {
-		align-self: flex-start;
-		margin: 0 0 0.3rem 0.2rem;
-		font-size: clamp(0.8rem, 0.85vw, 0.95rem);
-		font-weight: 700;
-		text-transform: uppercase;
-		letter-spacing: 0.04em;
-	}
-
 	.card:nth-child(odd) .tile {
 		transform: rotate(-1deg);
 	}
@@ -638,6 +629,9 @@
 		font-weight: 700;
 		color: var(--ink);
 		text-decoration: none;
+	}
+
+	.grid:not(.paged) .author {
 		overflow: hidden;
 		text-overflow: ellipsis;
 		white-space: nowrap;
@@ -797,6 +791,28 @@
 		flex: 0 0 auto;
 	}
 
+	/* Fixed at two name lines plus the platform row, so every page is the same height and the
+	   board beside it, which stretches to the grid, stays put too. */
+	.paged .meta {
+		flex-wrap: wrap;
+		align-items: center;
+		align-content: flex-start;
+		gap: 0.15rem 0.35rem;
+		line-height: 1.25;
+		height: calc(3.75em + 0.15rem);
+	}
+
+	.paged .author {
+		flex: 0 0 100%;
+		min-width: 0;
+		overflow-wrap: anywhere;
+		display: -webkit-box;
+		-webkit-line-clamp: 2;
+		line-clamp: 2;
+		-webkit-box-orient: vertical;
+		overflow: hidden;
+	}
+
 	.pager {
 		display: flex;
 		align-items: center;
@@ -823,6 +839,7 @@
 	}
 
 	.page-count {
+		text-align: center;
 		font-weight: 700;
 		font-variant-numeric: tabular-nums;
 		color: var(--ink-soft);
