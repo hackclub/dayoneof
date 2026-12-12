@@ -1,7 +1,7 @@
 import { json } from '@sveltejs/kit';
 import { isCronAuthorized } from '$lib/server/cron.js';
 import { runRemind, runNudge } from '$lib/server/jobs.js';
-import { runEndFormDms } from '$lib/server/shipping.js';
+import { runEndFormDms, runEndFormNudge } from '$lib/server/shipping.js';
 
 export async function GET({ request }) {
 	if (!isCronAuthorized(request)) {
@@ -11,5 +11,6 @@ export async function GET({ request }) {
 	const result = await runRemind();
 	const nudge = await runNudge();
 	const endForm = await runEndFormDms();
-	return json({ ok: true, ...result, ...nudge, ...endForm });
+	const endFormNudge = await runEndFormNudge();
+	return json({ ok: true, ...result, ...nudge, ...endForm, ...endFormNudge });
 }

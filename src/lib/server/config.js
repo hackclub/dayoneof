@@ -17,7 +17,9 @@ export {
 	SUBMISSION_NOT_DELETED,
 	SUBMISSION_IS_PRIMARY,
 	SUBMISSION_CHECKED,
-	PROGRAM_ENDS_AT
+	PROGRAM_ENDS_AT,
+	END_FORM_CLOSES_AT,
+	END_FORM_NUDGE_AT
 } from './schema.js';
 
 /** @type {'dev' | 'prod'} */

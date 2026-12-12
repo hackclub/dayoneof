@@ -7,6 +7,8 @@ import {
 	TABLES,
 	F,
 	PARTICIPANT_HAS_SLACK_ID,
+	END_FORM_CLOSES_AT,
+	END_FORM_NUDGE_AT,
 	appEnv,
 	config
 } from './config.js';
@@ -79,7 +81,7 @@ export async function progressOf(participant) {
  * @param {string} submissionId
  */
 export async function sendEndFormIfFinished(participant, submissionId) {
-	if (appEnv !== 'prod') return;
+	if (appEnv !== 'prod' || Date.now() >= END_FORM_CLOSES_AT.getTime()) return;
 	const slackId = participant.fields[F.participants.slackId];
 	const submissions = await airtable.list(TABLES.submissions, {
 		filterByFormula: airtable.eq(F.submissions.slackId, slackId)
@@ -105,7 +107,7 @@ async function sendEndFormDm(participant) {
 
 // Hourly: DMs the /end link to anyone it opened early for because their next prize is out of reach.
 export async function runEndFormDms() {
-	if (appEnv !== 'prod') return { endFormDms: 0 };
+	if (appEnv !== 'prod' || Date.now() >= END_FORM_CLOSES_AT.getTime()) return { endFormDms: 0 };
 	const participants = await airtable.list(TABLES.participants, {
 		filterByFormula: `AND(${PARTICIPANT_HAS_SLACK_ID}, {${F.participants.endFormDmAt}} = BLANK())`
 	});
@@ -131,6 +133,40 @@ export async function runEndFormDms() {
 		}
 	}
 	return { endFormDms: sent };
+}
+
+// Once, from END_FORM_NUDGE_AT: reminds everyone with a prize who hasn't claimed. end_form_dm_at
+// moving past the nudge time marks who already got it.
+export async function runEndFormNudge() {
+	const now = Date.now();
+	if (appEnv !== 'prod' || now < END_FORM_NUDGE_AT.getTime() || now >= END_FORM_CLOSES_AT.getTime()) {
+		return { endFormNudges: 0 };
+	}
+	const [participants, submissions, feedback] = await Promise.all([
+		airtable.list(TABLES.participants, { filterByFormula: PARTICIPANT_HAS_SLACK_ID }),
+		airtable.list(TABLES.submissions),
+		airtable.list(END_FEEDBACK_TABLE)
+	]);
+	const accepted = acceptedDaysBySlackId(submissions);
+	const submitted = new Set(feedback.map((r) => r.fields[F.endFeedback.slackId]));
+	let sent = 0;
+	for (const participant of participants) {
+		const slackId = participant.fields[F.participants.slackId];
+		if (submitted.has(slackId)) continue;
+		if (Date.parse(participant.fields[F.participants.endFormDmAt] ?? '') >= END_FORM_NUDGE_AT.getTime()) continue;
+		const lastMilestone = participant.fields[F.participants.lastMilestone];
+		if (!prizesFor(slackId, lastMilestone, accepted.get(slackId) ?? 0).length) continue;
+		try {
+			await slack.dmWithoutUnfurls(slackId, messages.endFormNudge());
+			await airtable.update(TABLES.participants, participant.id, {
+				[F.participants.endFormDmAt]: new Date().toISOString()
+			});
+			sent++;
+		} catch (err) {
+			console.error('end form nudge failed', slackId, err);
+		}
+	}
+	return { endFormNudges: sent };
 }
 
 // Keeps eligible_prizes in step with what each participant earned so the table can be worked from directly.

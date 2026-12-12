@@ -119,12 +119,15 @@
 	</header>
 
 	<main class="frame">
-		{#if !data.reachedDay2 || !data.open || form?.success}
+		{#if !data.reachedDay2 || data.closed || !data.open || form?.success}
 			<div class="sheet">
 				<h1>You made it!</h1>
 				{#if !data.reachedDay2}
 					<p>This form is for people who reached a 2-day streak, so there's nothing to fill out here.</p>
 					<a class="submit" href="/home">Back to home</a>
+				{:else if data.closed}
+					<p>This form closed on December 14 at 11:59pm EST, so it's no longer taking claims.</p>
+					<a class="submit" href="/">Back to home</a>
 				{:else if !data.open}
 					<p>This form opens once 25 of your days have been reviewed or the program ends on December 7. Keep going!</p>
 					<a class="submit" href="/home">Back to home</a>

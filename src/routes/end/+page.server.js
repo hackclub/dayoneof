@@ -1,5 +1,5 @@
 import { fail, redirect } from '@sveltejs/kit';
-import { END_FEEDBACK_TABLE, F, PROGRAM_ENDS_AT } from '$lib/server/config.js';
+import { END_FEEDBACK_TABLE, END_FORM_CLOSES_AT, F, PROGRAM_ENDS_AT } from '$lib/server/config.js';
 import { YES_MAYBE_NO } from '$lib/server/schema.js';
 import * as airtable from '$lib/server/airtable.js';
 import { findParticipant } from '$lib/server/jobs.js';
@@ -72,6 +72,7 @@ export async function load({ locals }) {
 		slackUsername: participant?.fields[F.participants.name] ?? '',
 		reachedDay2,
 		open,
+		closed: Date.now() >= END_FORM_CLOSES_AT.getTime(),
 		prizes,
 		stretches: stretchesFor(days),
 		yesMaybeNo: YES_MAYBE_NO,
@@ -116,6 +117,7 @@ export const actions = {
 		const { days, reachedDay2, open, prizes } = await standing(participant);
 		shipping.slackUsername = participant?.fields[F.participants.name] ?? '';
 		if (!reachedDay2) return fail(403, { error: 'This form is only for people who reached day 2.' });
+		if (Date.now() >= END_FORM_CLOSES_AT.getTime()) return fail(403, { error: 'This form closed on December 14.' });
 		if (!open) return fail(403, { error: 'This form opens once 25 of your days have been reviewed or the program ends.' });
 
 		const stretches = stretchesFor(days);

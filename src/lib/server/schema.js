@@ -225,6 +225,12 @@ export const YES_MAYBE_NO = ['Yes', 'Maybe', 'No'];
 // December 7's deadline: 3am Eastern the next morning.
 export const PROGRAM_ENDS_AT = new Date('2026-12-08T08:00:00Z');
 
+// /end stops taking claims at 11:59pm Eastern on December 14.
+export const END_FORM_CLOSES_AT = new Date('2026-12-15T04:59:00Z');
+
+// One last /end reminder from the hourly remind cron, from 3pm Eastern on December 13.
+export const END_FORM_NUDGE_AT = new Date('2026-12-13T20:00:00Z');
+
 export const DAY_STATUSES = ['posted', 'frozen', 'missed'];
 export const REVIEW_STATUSES = ['starred', 'passed', 'rejected'];
 export const PARTICIPANT_STATUSES = ['notStarted', 'active', 'frozen', 'broken'];
